@@ -27,6 +27,14 @@ The installation script will automatically install these dependencies using `oma
 
 ## Installation
 
+### Quick install (one-line)
+
+```bash
+bash <(curl -s https://raw.githubusercontent.com/marcogll/omarchy-clipboard-waybar/refs/heads/main/install.sh)
+```
+
+### Manual install
+
 Run the installation script:
 
 ```bash
