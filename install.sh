@@ -1,123 +1,104 @@
-# Clipboard Module for Waybar
+#!/bin/bash
+set -e
 
-Extension that adds a clipboard history button to the Waybar status bar in Omarchy.
+echo "==> Installing Clipboard Module for Waybar..."
 
-## Description
-
-This module adds a clipboard icon to the right side of Waybar that, when clicked, opens Walker's clipboard history provider, allowing you to:
-- View clipboard history
-- Search through clipboard items
-- Select and copy items back to clipboard
-
-## Features
-
-- Integrates with Walker's built-in clipboard provider
-- Uses Nerd Font icon (󰈙)
-- Positioned at the far left of the right modules section
-- Properly spaced and styled to match Omarchy's aesthetic
-
-## Dependencies
-
-- Walker (included in Omarchy by default)
-- Waybar (included in Omarchy by default)
-- `cliphist` - Clipboard history manager
-- `wl-clipboard` - Wayland clipboard utilities
-
-The installation script will automatically install these dependencies using `omarchy-pkg-add` or `sudo pacman`.
-
-## Installation
-
-### Quick install (one-line)
-
-```bash
-bash <(curl -s https://raw.githubusercontent.com/marcogll/omarchy-clipboard-waybar/refs/heads/main/install.sh)
-```
-
-### Manual install
-
-Run the installation script:
-
-```bash
-bash ~/.config/omarchy/extensions/clipboard-waybar/install.sh
-```
-
-## Manual Installation
-
-### 1. Install dependencies
-
-```bash
-omarchy-pkg-add cliphist wl-clipboard
-```
-
-If the above fails, install manually:
-
-```bash
-sudo pacman -S cliphist wl-clipboard
-```
-
-### 2. Add module to Waybar config
-
-Edit `~/.config/waybar/config.jsonc` and add `"custom/clipboard"` to the `modules-right` array:
-
-```jsonc
-"modules-right": [
-  "custom/clipboard",
-  "tray",
-  "bluetooth",
-  "network",
-  "pulseaudio",
-  "cpu",
-  "battery"
-],
-```
-
-### 3. Add module configuration
-
-Add this to the same file (before the closing `}`):
-
-```jsonc
-"custom/clipboard": {
-  "format": "󰈙",
-  "on-click": "walker -m clipboard",
-  "tooltip-format": "Clipboard history (walker)",
-  "tooltip": true
+# ─── Detect package manager ────────────────────────────────────────────────────
+pkg_install() {
+  if command -v omarchy-pkg-add &>/dev/null; then
+    omarchy-pkg-add "$@"
+  elif command -v yay &>/dev/null; then
+    yay -S --noconfirm "$@"
+  elif command -v pacman &>/dev/null; then
+    sudo pacman -S --noconfirm "$@"
+  else
+    echo "ERROR: No supported package manager found (omarchy-pkg-add, yay, pacman)."
+    exit 1
+  fi
 }
-```
 
-### 4. Add CSS styling
+# ─── 1. Install Nerd Font ──────────────────────────────────────────────────────
+# The clipboard icon (󰈙) is a Material Design Icon included in nerd fonts.
+# We install ttf-nerd-fonts-symbols (symbols-only, lightweight) plus
+# JetBrainsMono Nerd Font as the full patched font Omarchy typically uses.
+echo "==> Installing Nerd Fonts..."
 
-Edit `~/.config/waybar/style.css` and add:
+if fc-list | grep -qi "nerd"; then
+  echo "==> A Nerd Font is already installed, skipping."
+else
+  # Try the lightweight symbols-only package first (available in Arch extra)
+  if pkg_install ttf-nerd-fonts-symbols ttf-nerd-fonts-symbols-common 2>/dev/null; then
+    echo "==> ttf-nerd-fonts-symbols installed."
+  else
+    # Fallback: install JetBrainsMono Nerd Font from AUR
+    echo "==> Falling back to ttf-jetbrains-mono-nerd from AUR..."
+    pkg_install ttf-jetbrains-mono-nerd
+  fi
+  # Refresh font cache
+  fc-cache -fv &>/dev/null
+  echo "==> Font cache updated."
+fi
 
-```css
+# ─── 2. Install dependencies ───────────────────────────────────────────────────
+echo "==> Installing dependencies (cliphist, wl-clipboard)..."
+pkg_install cliphist wl-clipboard
+
+# ─── 3. Edit Waybar config ─────────────────────────────────────────────────────
+WAYBAR_CONFIG="$HOME/.config/waybar/config.jsonc"
+
+if [ ! -f "$WAYBAR_CONFIG" ]; then
+  echo "ERROR: Waybar config not found at $WAYBAR_CONFIG"
+  exit 1
+fi
+
+# Add "custom/clipboard" to modules-right if not already present
+if grep -q '"custom/clipboard"' "$WAYBAR_CONFIG"; then
+  echo "==> custom/clipboard already present in Waybar config, skipping."
+else
+  echo "==> Adding custom/clipboard to modules-right..."
+  # Insert "custom/clipboard" as the first item in modules-right
+  sed -i 's|"modules-right": \[|"modules-right": [\n    "custom/clipboard",|' "$WAYBAR_CONFIG"
+fi
+
+# Add module definition block if not already present
+if grep -q '"custom/clipboard"' "$WAYBAR_CONFIG" && grep -q '"on-click": "walker -m clipboard"' "$WAYBAR_CONFIG"; then
+  echo "==> Module definition already present, skipping."
+else
+  echo "==> Adding module definition..."
+  # Insert before the last closing brace of the file
+  sed -i '$ s/}/,\n  "custom\/clipboard": {\n    "format": "󰈙",\n    "on-click": "walker -m clipboard",\n    "tooltip-format": "Clipboard history (walker)",\n    "tooltip": true\n  }\n}/' "$WAYBAR_CONFIG"
+fi
+
+# ─── 4. Edit Waybar CSS ────────────────────────────────────────────────────────
+WAYBAR_CSS="$HOME/.config/waybar/style.css"
+
+if [ ! -f "$WAYBAR_CSS" ]; then
+  echo "WARNING: style.css not found at $WAYBAR_CSS, creating it..."
+  touch "$WAYBAR_CSS"
+fi
+
+if grep -q '#custom-clipboard' "$WAYBAR_CSS"; then
+  echo "==> CSS rule already present, skipping."
+else
+  echo "==> Adding CSS styling..."
+  cat >> "$WAYBAR_CSS" <<'EOF'
+
 #custom-clipboard {
   min-width: 20px;
   margin: 0 7.5px;
 }
-```
+EOF
+fi
 
-### 5. Restart Waybar
+# ─── 5. Restart Waybar ─────────────────────────────────────────────────────────
+echo "==> Restarting Waybar..."
+if command -v omarchy-restart-waybar &>/dev/null; then
+  omarchy-restart-waybar
+else
+  pkill waybar || true
+  nohup waybar &>/dev/null &
+fi
 
-```bash
-omarchy-restart-waybar
-```
-
-## Usage
-
-- Click the clipboard icon (󰈙) in Waybar
-- Walker opens with clipboard history
-- Type to search through clipboard items
-- Use arrow keys or mouse to select an item
-- Press Enter to copy selected item back to clipboard
-
-## Walker Clipboard Prefix
-
-You can also access clipboard history directly in Walker by typing `$` followed by your search query.
-
-## Files Modified
-
-- `~/.config/waybar/config.jsonc` - Module configuration
-- `~/.config/waybar/style.css` - Module styling
-
-## Uninstallation
-
-Remove the `"custom/clipboard"` entry from `modules-right` in waybar config, delete the module configuration, and remove the CSS styling. Then restart waybar.
+echo ""
+echo "✓ Clipboard module installed successfully!"
+echo "  Click the 󰈙 icon in Waybar to open clipboard history."
