@@ -1,6 +1,39 @@
-# Clipboard Module for Waybar
+<p align="center">
+  <a href="https://soul23.mx">
+    <picture>
+      <source
+        media="(prefers-color-scheme: dark)"
+        srcset="https://raw.githubusercontent.com/marcogll/mg_data_storage/refs/heads/main/soul23/logo/soul23_logo_wh.png">
+      <source
+        media="(prefers-color-scheme: light)"
+        srcset="https://raw.githubusercontent.com/marcogll/mg_data_storage/refs/heads/main/soul23/logo/soul23_logo_blk.png">
+      <img
+        src="https://raw.githubusercontent.com/marcogll/mg_data_storage/refs/heads/main/soul23/logo/soul23_logo_blk.png"
+        width="110"
+        alt="Soul:23">
+    </picture>
+  </a>
+</p>
 
-Extension that adds a clipboard history button to the Waybar status bar in Omarchy.
+<h1 align="center">Clipboard Module for Waybar</h1>
+
+<p align="center">
+  Clipboard history module for Waybar in Omarchy.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Shell-3a3a3a?style=flat-square&logo=gnubash&logoColor=white">
+  <img src="https://img.shields.io/badge/Waybar-3a3a3a?style=flat-square&logo=waybar&logoColor=white">
+  <img src="https://img.shields.io/badge/Hyprland-3a3a3a?style=flat-square&logo=hyprland&logoColor=white">
+</p>
+
+---
+
+## Description
+
+Extension that adds a clipboard history button to the Waybar status bar in Omarchy: a clipboard icon (󰈙) that, when clicked, opens Walker's clipboard history provider.
+
+Shell module for Waybar/Hyprland.
 
 ## Description
 
